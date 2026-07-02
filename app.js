@@ -26,6 +26,7 @@ function shuffle(arr) {
 let tracks = []; // { name, url }  — alphabetical, index = "track id"
 let queue = []; // ordered track ids for this play session
 let queuePos = -1; // index into `queue`
+let view = "picker"; // "picker" (A–Z) | "queue" (play order)
 
 const audio = $("#audio");
 
@@ -39,6 +40,7 @@ function loadFiles(fileList) {
 
   queue = [];
   queuePos = -1;
+  view = "picker";
   $("#status").textContent =
     tracks.length > 0
       ? `${tracks.length} tracks. Tap one to start.`
@@ -49,19 +51,44 @@ function loadFiles(fileList) {
 function renderList() {
   const ul = $("#tracklist");
   ul.innerHTML = "";
-  tracks.forEach((t, id) => {
-    const li = document.createElement("li");
-    li.textContent = stripExt(t.name);
-    li.dataset.id = String(id);
-    li.className = "track";
-    ul.appendChild(li);
-  });
+  if (view === "queue" && queue.length) {
+    queue.forEach((id, pos) => {
+      const li = document.createElement("li");
+      li.textContent = stripExt(tracks[id].name);
+      li.dataset.pos = String(pos);
+      li.className = "track";
+      ul.appendChild(li);
+    });
+  } else {
+    tracks.forEach((t, id) => {
+      const li = document.createElement("li");
+      li.textContent = stripExt(t.name);
+      li.dataset.id = String(id);
+      li.className = "track";
+      ul.appendChild(li);
+    });
+  }
+  updateToggle();
+  highlightCurrent();
+}
+
+function updateToggle() {
+  const btn = $("#view-toggle");
+  if (queue.length === 0) {
+    btn.hidden = true;
+    return;
+  }
+  btn.hidden = false;
+  btn.textContent = view === "queue" ? "Pick start (A–Z)" : "Show queue";
 }
 
 function highlightCurrent() {
   const currentId = queuePos >= 0 ? queue[queuePos] : -1;
   document.querySelectorAll(".track").forEach((li) => {
-    li.classList.toggle("playing", Number(li.dataset.id) === currentId);
+    const id = li.dataset.id != null ? Number(li.dataset.id) : queue[Number(li.dataset.pos)];
+    const isCur = id === currentId;
+    li.classList.toggle("playing", isCur);
+    if (isCur && view === "queue") li.scrollIntoView({ block: "nearest" });
   });
 }
 
@@ -70,6 +97,13 @@ function startFrom(id) {
   const rest = tracks.map((_, i) => i).filter((i) => i !== id);
   queue = [id, ...shuffle(rest)];
   queuePos = 0;
+  view = "queue";
+  playCurrent();
+}
+
+function jumpTo(pos) {
+  if (pos < 0 || pos >= queue.length) return;
+  queuePos = pos;
   playCurrent();
 }
 
@@ -81,7 +115,7 @@ function playCurrent() {
   $("#player").hidden = false;
   $("#now-playing").textContent = stripExt(t.name);
   updatePlayPause();
-  highlightCurrent();
+  renderList();
   setMediaSession(t);
 }
 
@@ -140,7 +174,14 @@ $("#pick-files").addEventListener("change", (e) => loadFiles(e.target.files));
 
 $("#tracklist").addEventListener("click", (e) => {
   const li = e.target.closest(".track");
-  if (li) startFrom(Number(li.dataset.id));
+  if (!li) return;
+  if (view === "queue") jumpTo(Number(li.dataset.pos));
+  else startFrom(Number(li.dataset.id));
+});
+
+$("#view-toggle").addEventListener("click", () => {
+  view = view === "queue" ? "picker" : "queue";
+  renderList();
 });
 
 $("#playpause").addEventListener("click", () => {
