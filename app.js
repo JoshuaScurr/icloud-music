@@ -104,6 +104,23 @@ function setMediaSession(t) {
   navigator.mediaSession.setActionHandler("play", () => audio.play());
   navigator.mediaSession.setActionHandler("pause", () => audio.pause());
   navigator.mediaSession.setActionHandler("nexttrack", () => next());
+  navigator.mediaSession.setActionHandler("seekto", (d) => {
+    if (d.seekTime == null) return;
+    if (d.fastSeek && typeof audio.fastSeek === "function") audio.fastSeek(d.seekTime);
+    else audio.currentTime = d.seekTime;
+    updatePositionState();
+  });
+}
+
+function updatePositionState() {
+  if (!("mediaSession" in navigator) || !("setPositionState" in navigator.mediaSession)) return;
+  const d = audio.duration;
+  if (!isFinite(d) || d <= 0) return;
+  navigator.mediaSession.setPositionState({
+    duration: d,
+    playbackRate: audio.playbackRate || 1,
+    position: Math.min(Math.max(audio.currentTime, 0), d),
+  });
 }
 
 // ---- wiring ----
@@ -135,8 +152,10 @@ seek.addEventListener("change", () => {
 audio.addEventListener("loadedmetadata", () => {
   seek.max = String(audio.duration || 0);
   $("#dur").textContent = fmtTime(audio.duration);
+  updatePositionState();
 });
 audio.addEventListener("timeupdate", () => {
+  updatePositionState();
   if (seeking) return;
   seek.value = String(audio.currentTime);
   $("#cur").textContent = fmtTime(audio.currentTime);
