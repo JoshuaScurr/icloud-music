@@ -18,14 +18,16 @@ body {
 
 .muted { color: var(--muted); font-size: 0.85rem; }
 
-/* sticky now-playing bar */
-header {
-  position: sticky;
-  top: 0;
+/* fixed now-playing bar, always visible at the bottom */
+footer#player {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
   z-index: 10;
-  padding: calc(env(safe-area-inset-top) + 0.75rem) 1rem 0.75rem;
+  padding: 0.75rem 1rem calc(env(safe-area-inset-bottom) + 0.75rem);
   background: #191919;
-  border-bottom: 1px solid #333;
+  border-top: 1px solid #333;
 }
 .now-playing {
   font-weight: 600;

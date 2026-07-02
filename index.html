@@ -11,17 +11,6 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header id="player" hidden>
-    <div id="now-playing" class="now-playing">—</div>
-    <input id="seek" class="seek" type="range" min="0" max="0" value="0" step="0.1" />
-    <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
-    <div class="controls">
-      <button id="prev" aria-label="Previous track">⏮</button>
-      <button id="playpause" aria-label="Play or pause">▶︎</button>
-      <button id="next" aria-label="Next track">⏭</button>
-    </div>
-  </header>
-
   <main>
     <label class="btn">
       Load folder
@@ -35,6 +24,17 @@
     <button id="view-toggle" class="btn secondary" hidden>Show queue</button>
     <ul id="tracklist" class="tracklist"></ul>
   </main>
+
+  <footer id="player" hidden>
+    <div id="now-playing" class="now-playing">—</div>
+    <input id="seek" class="seek" type="range" min="0" max="0" value="0" step="0.1" />
+    <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+    <div class="controls">
+      <button id="prev" aria-label="Previous track">⏮</button>
+      <button id="playpause" aria-label="Play or pause">▶︎</button>
+      <button id="next" aria-label="Next track">⏭</button>
+    </div>
+  </footer>
 
   <audio id="audio" playsinline></audio>
   <script src="app.js"></script>

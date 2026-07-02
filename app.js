@@ -114,6 +114,7 @@ function playCurrent() {
   audio.play().catch(() => {});
   $("#player").hidden = false;
   $("#now-playing").textContent = stripExt(t.name);
+  requestAnimationFrame(reserveSpace);
   updatePlayPause();
   renderList();
   setMediaSession(t);
@@ -140,6 +141,12 @@ function prev() {
 
 function updatePlayPause() {
   $("#playpause").textContent = audio.paused ? "▶︎" : "⏸";
+}
+
+// Reserve bottom space equal to the fixed bar's height so the list isn't hidden behind it.
+function reserveSpace() {
+  const p = $("#player");
+  document.body.style.paddingBottom = p.hidden ? "" : p.offsetHeight + "px";
 }
 
 function setMediaSession(t) {
@@ -216,6 +223,9 @@ audio.addEventListener("timeupdate", () => {
 audio.addEventListener("play", updatePlayPause);
 audio.addEventListener("pause", updatePlayPause);
 audio.addEventListener("ended", () => next());
+
+window.addEventListener("resize", reserveSpace);
+window.addEventListener("orientationchange", () => requestAnimationFrame(reserveSpace));
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
