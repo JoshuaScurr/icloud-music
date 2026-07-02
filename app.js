@@ -177,7 +177,6 @@ function updatePositionState() {
 
 // ---- wiring ----
 $("#pick-dir").addEventListener("change", (e) => loadFiles(e.target.files));
-$("#pick-files").addEventListener("change", (e) => loadFiles(e.target.files));
 
 $("#tracklist").addEventListener("click", (e) => {
   const li = e.target.closest(".track");
