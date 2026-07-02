@@ -94,6 +94,16 @@ function next() {
   }
 }
 
+function prev() {
+  // Restart current if >3s in or already first; else step back in the queue.
+  if (audio.currentTime > 3 || queuePos <= 0) {
+    audio.currentTime = 0;
+  } else {
+    queuePos--;
+    playCurrent();
+  }
+}
+
 function updatePlayPause() {
   $("#playpause").textContent = audio.paused ? "▶︎" : "⏸";
 }
@@ -104,6 +114,7 @@ function setMediaSession(t) {
   navigator.mediaSession.setActionHandler("play", () => audio.play());
   navigator.mediaSession.setActionHandler("pause", () => audio.pause());
   navigator.mediaSession.setActionHandler("nexttrack", () => next());
+  navigator.mediaSession.setActionHandler("previoustrack", () => prev());
   navigator.mediaSession.setActionHandler("seekto", (d) => {
     if (d.seekTime == null) return;
     if (d.fastSeek && typeof audio.fastSeek === "function") audio.fastSeek(d.seekTime);
@@ -136,6 +147,7 @@ $("#playpause").addEventListener("click", () => {
   if (audio.paused) audio.play();
   else audio.pause();
 });
+$("#prev").addEventListener("click", () => prev());
 $("#next").addEventListener("click", () => next());
 
 const seek = $("#seek");
