@@ -2,99 +2,151 @@
 
 const $ = (sel) => document.querySelector(sel);
 
-const logEl = $("#log");
-function log(msg) {
-  const line = document.createElement("div");
-  line.textContent = msg;
-  logEl.appendChild(line);
-}
-
 const stripExt = (name) => name.replace(/\.m4a$/i, "");
 const isM4a = (f) => /\.m4a$/i.test(f.name);
 
-let tracks = []; // { name, url }
-let currentIndex = -1;
+function fmtTime(s) {
+  if (!isFinite(s) || s < 0) s = 0;
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return `${m}:${sec.toString().padStart(2, "0")}`;
+}
 
+// Fisher–Yates, unbiased.
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// ---- state ----
+let tracks = []; // { name, url }  — alphabetical, index = "track id"
+let queue = []; // ordered track ids for this play session
+let queuePos = -1; // index into `queue`
+
+const audio = $("#audio");
+
+// ---- file loading ----
 function loadFiles(fileList) {
-  const all = Array.from(fileList);
-  const m4a = all.filter(isM4a);
-
+  const m4a = Array.from(fileList).filter(isM4a);
   tracks.forEach((t) => URL.revokeObjectURL(t.url));
   tracks = m4a
-    .slice()
-    .sort((a, b) => a.name.localeCompare(b.name))
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
     .map((f) => ({ name: f.name, url: URL.createObjectURL(f) }));
 
-  $("#pick-result").textContent =
-    `Selected ${all.length} item(s); ${m4a.length} .m4a file(s) loaded.`;
-  log(`picked ${all.length} items, ${m4a.length} .m4a`);
-
+  queue = [];
+  queuePos = -1;
+  $("#status").textContent =
+    tracks.length > 0
+      ? `${tracks.length} tracks. Tap one to start.`
+      : "No .m4a files found in that selection.";
   renderList();
 }
 
 function renderList() {
-  const sel = $("#track-select");
-  sel.innerHTML = "";
-  tracks.forEach((t, i) => {
-    const opt = document.createElement("option");
-    opt.value = String(i);
-    opt.textContent = stripExt(t.name);
-    sel.appendChild(opt);
+  const ul = $("#tracklist");
+  ul.innerHTML = "";
+  tracks.forEach((t, id) => {
+    const li = document.createElement("li");
+    li.textContent = stripExt(t.name);
+    li.dataset.id = String(id);
+    li.className = "track";
+    ul.appendChild(li);
   });
-  $("#playback").hidden = tracks.length === 0;
-  if (tracks.length > 0) sel.selectedIndex = 0;
 }
 
-const audio = $("#audio");
+function highlightCurrent() {
+  const currentId = queuePos >= 0 ? queue[queuePos] : -1;
+  document.querySelectorAll(".track").forEach((li) => {
+    li.classList.toggle("playing", Number(li.dataset.id) === currentId);
+  });
+}
 
-function playIndex(i) {
-  const t = tracks[i];
+// ---- playback / queue ----
+function startFrom(id) {
+  const rest = tracks.map((_, i) => i).filter((i) => i !== id);
+  queue = [id, ...shuffle(rest)];
+  queuePos = 0;
+  playCurrent();
+}
+
+function playCurrent() {
+  const t = tracks[queue[queuePos]];
   if (!t) return;
-  currentIndex = i;
   audio.src = t.url;
-  audio
-    .play()
-    .then(() => {
-      log(`playing: ${t.name}`);
-      setMediaSession(t);
-    })
-    .catch((e) => log(`play error: ${e}`));
+  audio.play().catch(() => {});
+  $("#player").hidden = false;
+  $("#now-playing").textContent = stripExt(t.name);
+  updatePlayPause();
+  highlightCurrent();
+  setMediaSession(t);
+}
+
+function next() {
+  if (queuePos < queue.length - 1) {
+    queuePos++;
+    playCurrent();
+  } else {
+    audio.pause(); // end of queue: stop
+  }
+}
+
+function updatePlayPause() {
+  $("#playpause").textContent = audio.paused ? "▶︎" : "⏸";
 }
 
 function setMediaSession(t) {
-  if (!("mediaSession" in navigator)) {
-    log("mediaSession NOT supported");
-    return;
-  }
+  if (!("mediaSession" in navigator)) return;
   navigator.mediaSession.metadata = new MediaMetadata({ title: stripExt(t.name) });
   navigator.mediaSession.setActionHandler("play", () => audio.play());
   navigator.mediaSession.setActionHandler("pause", () => audio.pause());
-  navigator.mediaSession.setActionHandler("nexttrack", () => log("nexttrack pressed"));
-  log("mediaSession set");
+  navigator.mediaSession.setActionHandler("nexttrack", () => next());
 }
 
+// ---- wiring ----
 $("#pick-dir").addEventListener("change", (e) => loadFiles(e.target.files));
 $("#pick-files").addEventListener("change", (e) => loadFiles(e.target.files));
 
-$("#play").addEventListener("click", () => {
-  const sel = $("#track-select");
-  playIndex(currentIndex >= 0 ? currentIndex : sel.selectedIndex);
+$("#tracklist").addEventListener("click", (e) => {
+  const li = e.target.closest(".track");
+  if (li) startFrom(Number(li.dataset.id));
 });
-$("#pause").addEventListener("click", () => audio.pause());
-$("#next").addEventListener("click", () => log("next button (spike: no queue yet)"));
-$("#track-select").addEventListener("dblclick", () => playIndex($("#track-select").selectedIndex));
 
-audio.addEventListener("pause", () => log("audio paused"));
-audio.addEventListener("play", () => log("audio play event"));
-audio.addEventListener("ended", () => log("audio ended"));
+$("#playpause").addEventListener("click", () => {
+  if (audio.paused) audio.play();
+  else audio.pause();
+});
+$("#next").addEventListener("click", () => next());
+
+const seek = $("#seek");
+let seeking = false;
+seek.addEventListener("input", () => {
+  seeking = true;
+  $("#cur").textContent = fmtTime(Number(seek.value));
+});
+seek.addEventListener("change", () => {
+  audio.currentTime = Number(seek.value);
+  seeking = false;
+});
+
+audio.addEventListener("loadedmetadata", () => {
+  seek.max = String(audio.duration || 0);
+  $("#dur").textContent = fmtTime(audio.duration);
+});
+audio.addEventListener("timeupdate", () => {
+  if (seeking) return;
+  seek.value = String(audio.currentTime);
+  $("#cur").textContent = fmtTime(audio.currentTime);
+});
+audio.addEventListener("play", updatePlayPause);
+audio.addEventListener("pause", updatePlayPause);
+audio.addEventListener("ended", () => next());
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker
-      .register("sw.js")
-      .then(() => log("service worker registered"))
-      .catch((e) => log(`sw error: ${e}`));
+    navigator.serviceWorker.register("sw.js").catch(() => {});
   });
 }
-
-log("ready");

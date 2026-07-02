@@ -2,18 +2,19 @@
 
 Minimal offline PWA to shuffle-play local `.m4a` files on iPhone: pick a start track, play/pause, skip-next, seek. No artwork, no other features. Audio stays on-device (streamed via object URLs); nothing is uploaded.
 
-## Status: spike
+## Usage
 
-Step-1 de-risk before building the full app. This spike tests the two iOS unknowns:
+1. Open the [Pages URL](https://joshuascurr.github.io/icloud-music/) in Safari → **Add to Home Screen** → launch from the icon.
+2. **Load folder** → pick your music folder (one tap on iOS).
+3. Tap any track — it plays first, and the rest are shuffled into a fixed queue behind it. Auto-advances on track-end; stops at the end of the queue.
+4. Controls: play/pause, skip-next, seek. Lock-screen / headphone controls work (play/pause/next). Tap another track anytime to re-pick the start and reshuffle.
 
-1. **`webkitdirectory`** — can a whole folder be picked in one tap on iOS Safari?
-2. **Background / lock-screen audio** — does playback continue when the screen locks, with lock-screen controls (Media Session)?
+Files are re-picked each launch (iOS has no persistent folder access for web apps). Nothing is uploaded; audio is streamed locally via object URLs.
 
-### On-device test
+### iOS validation (done)
 
-1. Open the Pages URL in Safari → **Add to Home Screen** → launch from the icon.
-2. **Pick folder** → check it's one tap and the `.m4a` count is correct.
-3. Select a track → **Play** → **lock the screen** → confirm audio continues and the lock screen shows the filename + play/pause.
+- `webkitdirectory` one-tap folder pick — works.
+- Background / lock-screen audio via Media Session — works.
 
 ## Stack
 

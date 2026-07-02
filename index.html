@@ -5,46 +5,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-  <title>iCloud Music — Spike</title>
+  <title>iCloud Music</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <h1>iCloud Music — Spike</h1>
-  <p class="muted">Step-1 de-risk: (1) one-tap folder pick, (2) background / lock-screen audio.</p>
+  <header id="player" hidden>
+    <div id="now-playing" class="now-playing">—</div>
+    <input id="seek" class="seek" type="range" min="0" max="0" value="0" step="0.1" />
+    <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+    <div class="controls">
+      <button id="playpause" aria-label="Play or pause">▶︎</button>
+      <button id="next" aria-label="Next track">⏭</button>
+    </div>
+  </header>
 
-  <section>
-    <h2>1. Folder pick</h2>
-    <p class="muted">Tap and choose your music folder. Note how many taps it takes.</p>
+  <main>
     <label class="btn">
-      Pick folder (webkitdirectory)
+      Load folder
       <input id="pick-dir" type="file" webkitdirectory multiple accept=".m4a,audio/*" hidden />
     </label>
     <label class="btn secondary">
-      Fallback: pick files (multiple)
+      Pick files
       <input id="pick-files" type="file" multiple accept=".m4a,audio/*" hidden />
     </label>
-    <p id="pick-result" class="result">No files selected.</p>
-  </section>
+    <p id="status" class="muted">No files loaded. Tap “Load folder”.</p>
+    <ul id="tracklist" class="tracklist"></ul>
+  </main>
 
-  <section id="playback" hidden>
-    <h2>2. Playback</h2>
-    <select id="track-select" size="8"></select>
-    <div class="controls">
-      <button id="play">▶︎ Play</button>
-      <button id="pause">⏸ Pause</button>
-      <button id="next">⏭ Next (logs only)</button>
-    </div>
-    <p class="muted">Play, then lock the screen. Confirm audio continues and lock-screen shows the filename + controls.</p>
-    <audio id="audio" playsinline></audio>
-  </section>
-
-  <section>
-    <h2>Log</h2>
-    <pre id="log"></pre>
-  </section>
-
+  <audio id="audio" playsinline></audio>
   <script src="app.js"></script>
 </body>
 </html>

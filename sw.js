@@ -1,4 +1,4 @@
-const CACHE = "icloud-music-spike-v1";
+const CACHE = "icloud-music-v2";
 const SHELL = [
   "./",
   "index.html",
