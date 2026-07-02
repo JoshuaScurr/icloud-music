@@ -1,4 +1,4 @@
-const CACHE = "icloud-music-v2";
+const CACHE = "icloud-music-v3";
 const SHELL = [
   "./",
   "index.html",
@@ -21,11 +21,18 @@ self.addEventListener("activate", (e) => {
   );
 });
 
+// Network-first: always fresh when online, cache is offline fallback only.
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   // Only handle same-origin app-shell GETs; never touch blob: audio.
   if (e.request.method !== "GET" || url.origin !== self.location.origin) return;
   e.respondWith(
-    caches.match(e.request).then((hit) => hit || fetch(e.request))
+    fetch(e.request)
+      .then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(e.request, copy));
+        return res;
+      })
+      .catch(() => caches.match(e.request))
   );
 });
